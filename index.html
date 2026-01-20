@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Home Load & Solar Requirement Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:Poppins,Calibri,sans-serif;
+  background:#f1f8e9;
+  color:#1b5e20;
+}
+.container{
+  max-width:1100px;
+  margin:20px auto;
+  background:#e8f5e9;
+  padding:20px;
+  border-radius:12px;
+}
+label{font-weight:600;}
+input,select{
+  width:100%;
+  padding:9px;
+  margin:6px 0 14px;
+  border-radius:5px;
+  border:1px solid #81c784;
+}
+button{
+  width:100%;
+  background:linear-gradient(to right,#43a047,#66bb6a);
+  color:#fff;
+  padding:12px;
+  border:none;
+  font-weight:600;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+#tableArea{
+  position:relative;
+  margin-top:20px;
+  background:#e8f5e9;
+}
+
+.client-name{
+  text-align:center;
+  font-size:30px;
+  font-weight:600;
+}
+.state-name{
+  text-align:center;
+  font-size:16px;
+  margin-top:4px;
+}
+.date-text{
+  text-align:center;
+  font-size:14px;
+  margin-bottom:12px;
+}
+
+.watermark{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%) rotate(-30deg);
+  font-size:72px;
+  font-weight:600;
+  color:#1b5e20;
+  opacity:0.2;
+  pointer-events:none;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  position:relative;
+  z-index:2;
+}
+th{
+  background:#2e7d32;
+  color:#fff;
+  padding:10px;
+}
+td{
+  padding:8px;
+  border:1px solid #a5d6a7;
+  text-align:center;
+}
+tr:nth-child(even){background:#c8e6c9;}
+
+.summary,.solar-box{
+  margin-top:18px;
+  padding:15px;
+  border-radius:10px;
+  position:relative;
+  z-index:2;
+}
+.summary{
+  background:linear-gradient(to right,#aed581,#fff176);
+}
+.solar-box{
+  background:linear-gradient(to right,#bbdefb,#e3f2fd);
+  color:#0d47a1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<label>Client Name</label>
+<input id="clientName" placeholder="Enter Client Name">
+
+<label>Select State</label>
+<select id="stateSelect">
+  <option value="">Select State</option>
+  <option>Andhra Pradesh</option>
+  <option>Arunachal Pradesh</option>
+  <option>Assam</option>
+  <option>Bihar</option>
+  <option>Chhattisgarh</option>
+  <option>Delhi</option>
+  <option>Goa</option>
+  <option>Gujarat</option>
+  <option>Haryana</option>
+  <option>Himachal Pradesh</option>
+  <option>Jharkhand</option>
+  <option>Karnataka</option>
+  <option>Kerala</option>
+  <option>Madhya Pradesh</option>
+  <option>Maharashtra</option>
+  <option>Odisha</option>
+  <option>Punjab</option>
+  <option>Rajasthan</option>
+  <option>Tamil Nadu</option>
+  <option>Telangana</option>
+  <option>Uttar Pradesh</option>
+  <option>Uttarakhand</option>
+  <option>West Bengal</option>
+</select>
+
+<label>Appliance Name</label>
+<input id="appliance">
+
+<label>Watt (W)</label>
+<input id="watt" type="number">
+
+<label>Hours per Day</label>
+<input id="hours" type="number">
+
+<label>Quantity</label>
+<input id="count" type="number" value="1">
+
+<button onclick="addAppliance()">Add Appliance</button>
+
+<div id="tableArea">
+
+<div class="client-name" id="clientOut">—</div>
+<div class="state-name" id="stateOut"></div>
+<div class="date-text" id="dateOut"></div>
+
+<div class="watermark">Raag Enterprises</div>
+
+<table>
+<thead>
+<tr>
+<th>Appliance</th>
+<th>Total Watt</th>
+<th>Hours</th>
+<th>Daily Load (kWh)</th>
+<th>Daily Cost (₹)</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+
+<div class="summary">
+<p><b>Daily Load:</b> <span id="dailyLoad">0</span> kWh</p>
+<p><b>Daily Cost:</b> ₹<span id="dailyCost">0</span></p>
+<p><b>Monthly Load:</b> <span id="monthlyLoad">0</span> kWh</p>
+<p><b>Monthly Cost:</b> ₹<span id="monthlyCost">0</span></p>
+<p><b>Yearly Load:</b> <span id="yearlyLoad">0</span> kWh</p>
+<p><b>Yearly Cost:</b> ₹<span id="yearlyCost">0</span></p>
+</div>
+
+<div class="solar-box">
+<p><b>Required Daily Generation :</b> <span id="reqGen">0</span> kWh</p>
+<p><b>Required Solar System:</b> <span id="solarKW">0</span> kW</p>
+</div>
+
+</div>
+
+<button onclick="saveTableImage()">Download Table Image</button>
+
+</div>
+
+<script>
+dateOut.innerText=new Date().toLocaleDateString("en-IN");
+
+const ratePerUnit=7;
+const solarUnitPerKW=4;
+
+let totalDailyLoad=0;
+
+function addAppliance(){
+  clientOut.innerText=clientName.value||"—";
+  stateOut.innerText=stateSelect.value ? "State: "+stateSelect.value : "";
+
+  let a=appliance.value,w=+watt.value,h=+hours.value,c=+count.value;
+  if(!a||w<=0||h<=0||c<=0) return alert("Saare fields bharo");
+
+  let dailyLoad=(w*c*h)/1000;
+  let dailyCost=dailyLoad*ratePerUnit;
+
+  rows.innerHTML+=`
+  <tr>
+    <td>${a}</td>
+    <td>${w*c}</td>
+    <td>${h}</td>
+    <td>${dailyLoad.toFixed(2)}</td>
+    <td>₹${dailyCost.toFixed(2)}</td>
+  </tr>`;
+
+  totalDailyLoad+=dailyLoad;
+
+  updateSummary();
+
+  appliance.value=watt.value=hours.value="";
+  count.value=1;
+}
+
+function updateSummary(){
+  dailyLoad.innerText=totalDailyLoad.toFixed(2);
+  dailyCost.innerText=(totalDailyLoad*ratePerUnit).toFixed(2);
+
+  monthlyLoad.innerText=(totalDailyLoad*30).toFixed(2);
+  monthlyCost.innerText=(totalDailyLoad*30*ratePerUnit).toFixed(2);
+
+  yearlyLoad.innerText=(totalDailyLoad*365).toFixed(2);
+  yearlyCost.innerText=(totalDailyLoad*365*ratePerUnit).toFixed(2);
+
+  let req=totalDailyLoad*1.25;
+  reqGen.innerText=req.toFixed(2);
+  solarKW.innerText=(req/solarUnitPerKW).toFixed(2);
+}
+
+function saveTableImage(){
+  html2canvas(document.getElementById("tableArea"),{
+    scale:window.devicePixelRatio*2,
+    backgroundColor:"#e8f5e9"
+  }).then(c=>{
+    let a=document.createElement("a");
+    a.href=c.toDataURL("image/png",1.0);
+    a.download="Home_Load_Solar_Table.png";
+    a.click();
+  });
+}
+</script>
+
+</body>
+</html>
